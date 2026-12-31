@@ -1,0 +1,14 @@
+/build*/
+/.vs/
+/.idea/
+/.vscode/
+*.exe
+*.obj
+*.o
+*.pdb
+/checks
+field-*.png
+.DS_Store
+.env*
+*.docx
+*.zip
