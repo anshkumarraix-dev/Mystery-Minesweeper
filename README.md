@@ -2,7 +2,22 @@
 
 <img src="assets/0.png" width="32%" alt="First steps"> <img src="assets/3.png" width="32%" alt="Echo chamber"> <img src="assets/5.png" width="32%" alt="Wildcard">
 
-Clear six minefields, remember disappearing clues, and identify the hidden rule before it costs you the round.
+**Can you work out what the second number is counting?** Solve six minefields while using open tiles as sensors.
+
+## Choose a mode
+
+- **Classic** keeps ordinary clues visible throughout the round.
+- **Mystery** adds a secret Signal Lens to every board. This is the default.
+- **Expedition** adds the report’s fading clues and dynamic events to Mystery.
+
+## Try the Signal Lens
+
+1. Select Mystery and open First steps. Click a revealed number, then a different revealed tile. Gold and violet mark the two samples.
+2. Compare each sample with the normal clue. The lens counts only the four sides, the four diagonals, or the outer border of a 5 × 5 square. A blank with a positive reading proves Ring.
+3. Include a number or positive reading. Hover the shapes to preview their reach. Take more samples if needed. Predict once using 1–3 for +300 or −150 points.
+4. The mint marks reveal the true pattern. Keep probing to find safe moves. Your goal is still to uncover all safe tiles.
+
+See [Signal Lens design and testing](Signal-Lens-Design.md) for the mathematical model, report changes and verification scope.
 
 ## Play immediately
 
@@ -10,7 +25,7 @@ Download [Play.html](https://github.com/anshkumarraix-dev/Mystery-Minesweeper/ra
 
 The desktop edition uses C++17 and SFML. Its game engine lives in [game.hpp](src/game.hpp). The browser game uses a separate JavaScript implementation with embedded level settings. Editing levels.json changes only the desktop build.
 
-| Field | Board | Mines | Clue lifetime |
+| Field | Board | Mines | Expedition lifetime |
 | --- | --- | --- | --- |
 | First steps | 9 × 9 | 10 | Permanent |
 | Afterimage | 12 × 12 | 20 | 20 s |
@@ -39,26 +54,8 @@ Or use CMake with -DDESKTOP=OFF. To test the demo script with Node.js, run the f
 
 ## Controls
 
-Choose 1–6 on the menu. Click or press Space to reveal. Move with arrows. Right-click or press F to toggle a flag. In the browser, Flag mode supports touch. Click a faded dot to recall the number for free. Press H after the first reveal for a safe scan costing 100 points. Unflag incorrect flags if no safe tile is available. Guess with 1–5 on fields 3–6. P pauses or resumes on desktop. In the browser press P to pause, then Resume or Esc. R restarts and Esc returns to the menu. Choose Next after a win, or use N on desktop. Scores reset each round.
+Choose a mode with the mouse or M, then start a field with 1–6. Use the arrow keys and Space or left-click to reveal. Select an open tile to sample or restore it. Right-click or F toggles a flag. Touch users can toggle Flag mode. H uses the single emergency scan after the first move. R retries, Esc returns to the menu and N advances after a win. P pauses. Resume with P on desktop or the Resume button in the browser. F12 saves a desktop screenshot.
 
-## Two-minute walkthrough with spoilers
+## Expedition events
 
-1. Open First steps and select a corner. Point out the empty region and the boundary of numbers. Right-click a covered tile twice. Explain that only opening all safe tiles wins.
-2. Switch to Echo chamber. Open the centre. Watch the amber marks on adjacent numbers. Choose Propagation with 2. After nine seconds, numbers start fading. At fifteen seconds click a dot to restore it.
-3. In Fault line, reveal once and use H twice. A tremor marks the third turn. A mine moves only if an eligible destination passes the solver. A tremor alone does not prove that a mine moved.
-4. In Blast zone, show the diamond-shaped preview. In Wildcard, the rule is chosen again each time. Explain why a player can identify a chain reaction before losing.
-5. On desktop press F12 to save a screenshot. The game saves numbered PNGs in the working directory. Capture the menu, a flagged board, a visible rule effect, a partially faded board and the guess panel. Label them accurately.
-
-## How it works
-
-**How does the grid work?** Cell (row, column) maps to row × width + column. The clipped neighbourhood contains at most eight other cells. Random placement happens after the first reveal so the surrounding 3 × 3 region can be excluded.
-
-**Why use BFS?** The queue reveals connected empty cells and their numbered boundary without recursive calls. Marking a tile as open before enqueueing avoids duplicate work. For V tiles, worst-case time and auxiliary memory are O(V).
-
-**Where is OOP used?** Game owns the board and session. BehaviorRegistry returns a strategy through HiddenBehavior. Each rule implements its own events. Rendering and input stay in main.cpp. A new rule requires registration, menu and configuration updates, and tests.
-
-**How does the solver reason?** If a 2 touches two proven mines, every other neighbour is safe. If a 2 touches one proven mine and one unknown, the unknown is a mine. Repeat until no new deductions occur. A complete deduction certifies the candidate layout. Failure can mean that stronger reasoning is needed. The solver ignores player flags. One pass takes O(V), with O(V) passes in the worst case and at most eight destinations.
-
-**How is a score calculated?** Each safe tile earns 10, a win adds 500, each elapsed whole second costs 1, each wrong guess costs 50, and each scan costs 100. A correct guess adds 300 plus 50 for each unused attempt. A first-try success earns 400. Blast aftermath earns no points. Negative scores are possible.
-
-**What would you improve?** Measure latency on the presentation machine, test whether players recognise each rule, and compare assisted and unassisted outcomes.
+Fields 01 and 02 teach stable and fading clues. Field 03 can move a mine on every third reveal if a visible and solver-approved move exists. Field 04 refreshes clues near new numbers. Field 05 previews a diamond-shaped blast. Field 06 picks an event each round. Every mode checks the opening for a logical solution before starting.

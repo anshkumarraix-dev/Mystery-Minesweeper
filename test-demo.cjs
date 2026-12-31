@@ -9,20 +9,39 @@ let seed=33;
 const math=Object.create(Math);math.random=()=> (seed=seed*16807%2147483647)/2147483647;
 vm.runInNewContext(html.split('<script>')[1].split('</script>')[0]+ `
 check($('levels').children.length===6)
-for(let l=0;l<6;l++){
- $('levels').children[l].onclick();
- check(a.length===levels[l].size**2)
+let runs=0,patterns=new Set();
+for(let m=0;m<3;m++)for(let l=0;l<6;l++)for(let trial=0;trial<5;trial++){
+ chooseMode(m);$('levels').children[l].onclick();
+ check(a.length===levels[l].size**2);
+ check(!!lens===(m!==0));
  $('pause').onclick();check($('guide').open);$('resume').onclick();check(pausedAt===null);
  buttons[0].oncontextmenu({preventDefault(){}});buttons[0].onclick();check(!moves);
- document.onkeydown({key:'f'});buttons[0].onclick();check(a[0].open&&!a[0].count);
- if(rule){guess(5);guess(5);guess(rule);check(solved&&bonus===300)}
- if(l===4)check(a[2].change>0);
+ document.onkeydown({key:'f'});
+ for(let k=1;k<=3;k++)guess(k);
+ check(!used.length&&!bonus);
+ const first=[0,n-1,n*n-1,n*(n-1),Math.floor(n/2)*(n+1)][trial];
+ buttons[first].onclick();check(a[first].open&&!a[first].count&&deducible());
+ if(m===2&&l===4)check(a.some(c=>c.change>0));
+ if(m){
+  patterns.add(lens);
+  act(first,false);act(first,false);guess(lens);check(!used.length);
+  const other=a.findIndex(c=>c.open&&c.count);act(other,false);check(previous===first&&sample===other);
+  const possible=[1,2,3].map(k=>range(a.length).filter(j=>matches(first,j,k)).length);
+  check(possible.join()===(trial===4?'4,4,16':'2,1,5'));
+  check(reading(first)===range(a.length).filter(j=>matches(first,j,lens)&&a[j].mine).length);
+  guess(trial%2?lens:1+lens%3);guess(lens);check(used.length===1&&bonus===(trial%2?300:-150));
+ }
  elapsed=22;draw();
- if(l) {let j=a.findIndex(c=>c.open&&c.count);check(buttons[j].textContent==='·');act(j,false);check(a[j].shown===22)}
+ if(m===2&&l){const j=a.findIndex(c=>c.open&&c.count);check(buttons[j].textContent==='·');act(j,false);check(a[j].shown===22)}
  act(a.findIndex(c=>c.mine),false);check(end==='Mine struck');
- $('retry').onclick();act(0,false);
- for(let i=0;i<n*n&&!end;i++)scan();
- check(end==='Field cleared');
+ $('retry').onclick();act(first,false);scan();let before=moves;scan();check(scans===1&&before===moves);
+ for(let i=0;i<n*n&&!end;i++){
+  const safe=a.findIndex(c=>!c.open&&!c.mine);act(safe,false)
+ }
+ check(end==='Field cleared');check(bests[selected+'-'+level+'-assisted']!==undefined);
+ check(!Number.isFinite(bests[keyFor(level)]));
+ runs++
 }
-`,{document,window:{scrollTo(){}},performance,setInterval(){},check:require('assert'),Math:math});
-console.log('All six demo levels passed simulated controls, loss and assisted win.');
+check(patterns.size===3);
+console.log(runs+' scripted wins and losses passed across three modes and six levels.');
+`,{console,document,window:{scrollTo(){}},performance,setInterval(){},check:require('assert'),Math:math});

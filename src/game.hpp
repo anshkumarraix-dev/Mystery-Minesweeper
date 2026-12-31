@@ -12,6 +12,7 @@ struct Cell {
     int count=0;
     double shown=0, pulse=0, changed=0;
 };
+enum class Mode { Classic, Mystery, Expedition };
 enum class State { Playing, Won, Lost };
 struct Game;
 struct HiddenBehavior {
@@ -31,14 +32,38 @@ struct Game {
     int rule, tagged=-1, moves=0, opened=0, flags=0, hit=-1;
     int scans=0,last=-1;
     double tremor=0;
-    int attempts=3, bonus=0;
+    Mode mode;
+    int lens=0, sample=-1, previous=-1, prediction=0, bonus=0, shifts=0;
+    bool generationFailed=false;
+    bool matches(int origin,int j,int pattern) const {
+        if(origin<0 || origin>=size()) return false;
+        int n=level.n, dx=std::abs(origin%n-j%n), dy=std::abs(origin/n-j/n);
+        switch(pattern){
+            case 1:return dx+dy==1;
+            case 2:return dx==1 && dy==1;
+            case 3:return std::max(dx,dy)==2;
+            default:return false;
+        }
+    }
+    int reading(int origin) const {
+        int total=0;
+        for(int j=0;j<size();++j)total+=matches(origin,j,lens)&&cells[j].mine;
+        return total;
+    }
+    void probe(int i){
+        if(!lens || i==sample || i<0 || i>=size() || !cells[i].open || state!=State::Playing)return;
+        previous=sample;sample=i;
+    }
     bool solved=false;
-    std::array<bool,6> used{};
+
     State state=State::Playing;
     double time=0;
     const HiddenBehavior& behavior() const {return BehaviorRegistry::get(rule);}
-    explicit Game(Level l,unsigned seed=std::random_device{}()):
-        level(l),cells(l.n*l.n),rng(seed),rule(l.rule<0?1+int(rng()%3):l.rule){}
+    explicit Game(Level l,unsigned seed=std::random_device{}(),Mode selected=Mode::Expedition):
+        level(l),cells(l.n*l.n),rng(seed),rule(selected==Mode::Expedition?(l.rule<0?1+int(rng()%3):l.rule):0),mode(selected){
+        if(mode!=Mode::Classic) lens=1+int(rng()%3);
+        if(mode!=Mode::Expedition)level.seconds=0;
+    }
     int size() const {return int(cells.size());}
     std::vector<int> neighbours(int i) const {
         int n=level.n;
@@ -54,15 +79,27 @@ struct Game {
             for(int j:neighbours(i)) cells[i].count+=cells[j].mine;
         }
     }
-    void plant(int first){
+    bool plant(int first){
         auto zone=neighbours(first);
         std::vector<int> choices;
         for(int i=0;i<size();++i)
             if(i!=first && std::find(zone.begin(),zone.end(),i)==zone.end()) choices.push_back(i);
-        std::shuffle(choices.begin(),choices.end(),rng);
-        for(int i=0;i<level.mines;++i) cells[choices.at(i)].mine=true;
-        tagged=choices.at(0);
-        recount();
+        if(level.mines<1 || level.mines>int(choices.size()))return false;
+        // Reject ambiguous starting layouts. Simulate from the protected zero.
+        for(int trial=0;trial<256;++trial){
+            for(auto& c:cells)c.mine=false;
+            std::shuffle(choices.begin(),choices.end(),rng);
+            for(int i=0;i<level.mines;++i) cells[choices.at(i)].mine=true;
+            tagged=choices[0];
+            recount();
+            cells[first].open=true;
+            bool ok=deducible();
+            cells[first].open=false;
+            if(ok)return true;
+        }
+        for(auto& c:cells){c.mine=false;c.count=0;}
+        tagged=-1;
+        return false;
     }
     void tick(double dt){
         if(moves && state==State::Playing){time+=dt; behavior().onTick(*this);}
@@ -109,7 +146,7 @@ struct Game {
         return safe==size()-level.mines;
     }
     void scan(){
-        if(!moves || state!=State::Playing) return;
+        if(!moves || scans || state!=State::Playing) return;
         for(int i=0;i<size();++i) if(!cells[i].open && !cells[i].mine && !cells[i].flag){
             ++scans; reveal(i); return;
         }
@@ -120,17 +157,20 @@ struct Game {
         c.flag=!c.flag;
         flags+=c.flag?1:-1;
     }
+    bool ready() const {
+        return lens && previous>=0 && sample>=0 &&
+            (cells[previous].count || cells[sample].count || reading(sample) || reading(previous));
+    }
     void guess(int g){
-        if(!rule || solved || !attempts || g<1 || g>5 || used[g] || state!=State::Playing) return;
-        used[g]=true;
-        --attempts;
-        solved=g==rule;
-        bonus+=solved?300+50*attempts:-50;
+        if(!ready() || prediction || g<1 || g>3 || state!=State::Playing)return;
+        prediction=g;
+        solved=g==lens;
+        bonus=solved?300:-150;
     }
     void reveal(int i){
         if(i<0 || i>=size() || state!=State::Playing || cells[i].flag) return;
-        if(cells[i].open){cells[i].shown=time;return;}
-        if(!moves) plant(i);
+        if(cells[i].open){cells[i].shown=time;probe(i);return;}
+        if(!moves){generationFailed=!plant(i);if(generationFailed)return;}
         last=i; ++moves;
         if(cells[i].mine){
             hit=i;
@@ -169,7 +209,9 @@ struct Moving final: HiddenBehavior {
     }
     void onPlayerAction(Game& g) const override {
         if(g.moves%3) return;
-        g.tremor=g.time+1.2;
+        bool visible=false;
+        for(int j:g.neighbours(g.tagged))visible|=g.cells[j].open;
+        if(!visible)return;
         if(g.cells[g.tagged].flag) return;
         auto options=g.neighbours(g.tagged);
         std::shuffle(options.begin(),options.end(),g.rng);
@@ -182,6 +224,7 @@ struct Moving final: HiddenBehavior {
                 g.recount();
                 continue;
             }
+            ++g.shifts;g.tremor=g.time+1.5;
             for(int j:g.neighbours(old)) if(g.cells[j].open){
                 g.cells[j].shown=g.time; g.cells[j].changed=g.time+1;
             }
@@ -194,7 +237,7 @@ struct Propagation final: HiddenBehavior {
     void onCellRevealed(Game& g,int i) const override {
         if(g.cells[i].mine || !g.cells[i].count) return;
         for(int j:g.neighbours(i)) if(g.cells[j].open && g.cells[j].count)
-            g.cells[j].pulse=g.time+0.65;
+            {g.cells[j].pulse=g.time+0.65;g.cells[j].shown=g.time;}
     }
 };
 struct Chain final: HiddenBehavior {
@@ -212,7 +255,7 @@ struct Chain final: HiddenBehavior {
         for(int j=0;j<g.size();++j){
             auto& c=g.cells[j];
             if(!c.mine && std::abs(i/n-j/n)+std::abs(i%n-j%n)<=2){
-                g.flags-=c.flag; c.flag=false; c.open=true; c.shown=g.time; c.changed=g.time+1;
+                c.open=true; c.shown=g.time; c.changed=g.time+1;
             }
         }
     }
