@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mystery Minesweeper</title>
+<title>The Last Escape · Mystery Minesweeper</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--mint:#91f5cd;--line:#343547;--muted:#b3b6cb;--panel:#1a1b2b;--accent:#a5ebff}
@@ -90,10 +90,102 @@ dialog b{color:white}
 #lensTip{font-size:13px;margin:5px 0 9px}
 @media(max-width:800px){#choices{grid-template-columns:1fr}#modes button{padding:9px 6px}}
 </style>
-<body><div class="wrap">
+<body><style>
+#escape{min-height:100svh;background:radial-gradient(ellipse at 28% 80%,#40213155,transparent 54%),radial-gradient(ellipse at 70% 15%,#15344577,transparent 55%),#080d18;color:#f2f4fa;font-family:system-ui,sans-serif;padding:clamp(10px,2vh,24px) 14px}
+#escape *{box-sizing:border-box}
+#escape button,#backRun{border:1px solid #344056;background:#192332;color:#e8efff;box-shadow:0 3px 0 #060b15;border-radius:9px;font:bold 14px system-ui;padding:10px 15px;touch-action:manipulation}
+#escape button:enabled:hover{background:#2b394c;border-color:#69e8db}
+#escape button:active{transform:translateY(2px)}
+#escape .hot,#backRun{background:#ffb449;border-color:#ffd486;color:#24190e;box-shadow:0 4px #a85c25}
+#escape .hot:hover,#backRun:hover{background:#ffcc77}
+#escape #perks{display:flex;justify-content:space-around;gap:6px;font:bold 12px monospace;margin:12px 0 0}#escape .shell{max-width:1000px;margin:auto}
+#escape .top,#escape .line,#escape .tools{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#escape .top{margin:0 auto 16px}
+#escape .logo{display:flex;gap:10px;align-items:center;font-weight:900;font-size:18px;letter-spacing:-.7px}
+#escape .logo span{color:#ffb449;font-size:26px}
+#escape .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:clamp(14px,3vw,34px);align-items:center;max-width:min(100%,calc(100svh + 216px));margin:auto}
+#escape .arena{position:relative;border:2px solid #475065;border-bottom-color:#cf6239;border-radius:14px;overflow:hidden;box-shadow:0 15px 50px #0008;isolation:isolate;background:#141820}
+#mineRun{display:block;width:100%;aspect-ratio:1;touch-action:none;user-select:none}
+#escape .cover{position:absolute;inset:0;display:grid;place-items:center;background:#060b19c9;backdrop-filter:blur(5px);padding:12px;text-align:center}
+#escape .cover article{max-width:360px}
+#escape .cover h2{font-size:clamp(26px,4vw,40px);line-height:1.12;letter-spacing:-1.4px;margin:9px 0}
+#escape .cover p{margin:10px 0 20px}
+#escape .hud{min-width:0}
+#escape .micro{font:bold 12px ui-monospace,monospace;letter-spacing:1.4px;color:#79edda;text-transform:uppercase}
+#escape h1{font-size:clamp(36px,4.6vw,62px);font-weight:950;letter-spacing:-.065em;line-height:.97;margin:10px 0 13px}
+#escape h1 em{color:#ffb449;font-style:normal}
+#escape p{font-size:14px;color:#c1ccdc;line-height:1.48}
+#escape .dash{margin:17px 0;padding:14px 0;border-block:1px solid #303748}
+#escape .stat{font:800 20px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+#escape .stat small{display:block;font:bold 10px ui-monospace,monospace;letter-spacing:1px;color:#92a5c1;margin-bottom:5px}
+#loot{color:#74f1df}#danger{color:#ff996d}
+#escape .bar{overflow:hidden;border-radius:6px;background:#312535;margin:10px 0 5px;height:6px}
+#heat{width:0;height:100%;background:linear-gradient(90deg,#ffbd4e,#ff4b28)}
+#escape #broadcast{color:#ffd393;font-size:14px;font-weight:650;min-height:42px;display:flex;align-items:center}
+#escape #sonar{width:100%;background:#72eddc;color:#06201e;box-shadow:0 4px #267467;border:0;padding:13px 5px}
+#escape #sonar:disabled{background:#2a4555;color:#bdece6;opacity:1;box-shadow:none}
+#escape .manual{font-size:13px;color:#a4b2c8;margin-top:16px;line-height:1.6}
+#escape .pad{display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(2,42px);gap:6px;justify-content:center;margin-top:12px}
+#escape .pad button{font-size:18px;padding:0}
+#escape .pad button:first-child{grid-column:2}
+#escape .pad button:nth-child(2){grid-column:1}
+#escape .tiny{font:12px monospace;color:#9aaac2;margin-top:15px;text-align:center}
+#escape .under{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:12px;color:#afbcd3;font-size:12px}
+#escape .under i{color:#71e8df;font-style:normal;font-weight:700}
+#escape .under strong{color:#ffb449}
+#escape .under span{color:#ff7980}
+#escape .pad{display:none}
+#backRun{margin:15px 0}
+@media(pointer:coarse){#escape .pad{display:grid}}
+@media(max-width:760px){
+#escape{padding:10px}#escape #perks{display:flex;justify-content:space-around;gap:6px;font:bold 12px monospace;margin:12px 0 0}#escape .shell{max-width:520px}#escape .top{margin-bottom:10px}
+#escape .logo{font-size:14px;max-width:124px;line-height:1;gap:4px}
+#escape .tools{gap:5px}#escape .tools button{padding:8px;font-size:12px}
+#escape .layout{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+#escape .hud{display:contents}#escape .heading{order:-3;display:flex;align-items:center;justify-content:space-between}
+#escape .heading h1{font-size:24px;order:-1;margin:0}#escape .heading h1 br{display:none}
+#escape .heading p,#escape .under{display:none}
+#escape .dash{margin:0;padding:7px 0 0;order:-2;border:0}
+#escape .stat{font-size:16px}#escape .bar{margin:6px 0 0}
+#escape .boardWrap{width:min(100%,58svh);align-self:center}
+#escape .pad{display:grid;margin:0}
+#escape #broadcast{min-height:22px;justify-content:center;font-size:13px;text-align:center}
+#escape .manual,#escape .tiny{text-align:center;margin:0;font-size:12px}
+#escape .inputs{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px}
+#escape .micro{font-size:10px}
+}
+</style>
+<section id="escape">
+<div class="shell">
+<div class="top"><div class="logo"><span>✸</span>Mystery Minesweeper</div><div class="tools">
+<button id="other">Puzzle modes</button><button id="audioBtn" aria-label="Toggle game sounds">SFX on</button><button id="hold">Pause</button></div></div>
+<div class="layout"><div class="boardWrap">
+<div class="arena">
+<canvas id="mineRun" width="660" height="660" aria-label="Escape the rising lava. Move with WASD or arrows. Space scans for mines."></canvas>
+<div id="runCover" class="cover" hidden><article><div id="endTag" class="micro"></div><h2 id="runTitle"></h2><p id="runDesc"></p><button class="hot" id="advance">Retry</button> <button id="resetRun">New run</button></article></div>
+</div>
+<div class="under"><i>◆ Crystal</i> <strong>▥ Lift</strong> <span>✸ Mine</span> Numbers count nearby mines</div>
+</div>
+<div class="hud">
+<div class="heading"><div id="depth" class="micro">SHAFT 01 / 04</div><h1>The Last <br><em>Escape</em></h1>
+<p><span id="story"></span></p></div>
+<div class="dash"><div class="line">
+<div class="stat"><small>CRYSTALS</small><div id="loot"></div></div>
+<div class="stat"><small>SHIELD</small><div id="armor"></div></div>
+<div class="stat"><small>LAVA GAP</small><div id="danger"></div></div>
+</div><div class="bar"><div id="heat"></div></div></div>
+<div id="broadcast" role="status"></div>
+<div class="inputs">
+<button id="sonar">◎ Sonar · Space</button>
+<div class="pad"><button data-dir="up" aria-label="Move up">▲</button><button data-dir="left" aria-label="Move left">◀</button><button data-dir="down" aria-label="Move down">▼</button><button data-dir="right" aria-label="Move right">▶</button></div>
+</div>
+<p class="manual">Move with WASD, arrows or taps. Numbers count mines in the 8 surrounding tiles. Sonar marks nearby mines and safe ground. Walk over a power-up to activate it. One shield absorbs one hit.</p>
+<div id="perks"><span style="color:#91eaff">❄ Freeze</span><span style="color:#97f7ad">✚ Shield</span><span style="color:#ebafff">◎ Detector</span></div><div class="tiny" id="runBest"></div>
+</div></div></div></section>
+<div class="wrap" id="puzzleShell" hidden>
 <header><div class="brand"><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#91f5cd" d="M7 0h2v3h3V2h2v2h-1v3h3v2h-3v3h1v2h-2v-1H9v3H7v-3H4v1H2v-2h1V9H0V7h3V4H2V2h2v1h3z"/><path fill="#181b2b" d="M5 5h6v6H5z"/><path fill="white" d="M5 5h3v2H5z"/></svg>Mystery Minesweeper</div>
 <nav><button id="menu">← Fields</button><button id="help">How to play</button></nav></header>
-<section id="home">
+<section id="home"><button id="backRun">← The Last Escape</button>
 <div class="intro"><div class="row"><h1>Choose a field</h1><span id="summary"></span></div>
 <div id="modes" role="group" aria-label="Game mode"><button id="classic">Classic</button><button id="mystery">Mystery</button><button id="expedition">Expedition</button></div><p id="description"></p></div>
 <div id="levels"></div><footer>Press 1–6 to start a field. Your first reveal is always safe.</footer></section>
@@ -409,4 +501,350 @@ document.onkeydown=e=>{
  }
 };
 setInterval(()=>{if(L&&start!==null&&!end&&pausedAt===null){elapsed=(performance.now()-start)/1000;draw()}},80);menu()
-</script></html>
+</script><script>
+(()=>{
+'use strict';
+const el=id=>document.getElementById(id), canvas=el('mineRun'), ctx=canvas.getContext('2d');
+const N=11,S=60, X=i=>i%N,Y=i=>Math.floor(i/N),at=(x,y)=>x+y*N;
+const grid=Array.from({length:N*N},(_,i)=>i);
+const around=grid.map(i=>grid.filter(j=>i!==j&&Math.max(Math.abs(X(i)-X(j)),Math.abs(Y(i)-Y(j)))===1));
+const steps={up:-N,down:N,left:-1,right:1};
+const pos=(i,d)=>{const j=i+steps[d];return j>=0&&j<N*N&&Math.abs(X(i)-X(j))<=1?j:i};
+const start=115,gate=5,random=n=>Math.floor(Math.random()*n);
+function shuffle(list){for(let i=list.length-1;i>0;i--){let j=random(i+1);[list[i],list[j]]=[list[j],list[i]]}return list}
+function generate(floor){
+ const left=random(2),edge=side=>side?1+random(3):7+random(3);
+ const tokens=[at(edge(left),7+random(2)),at(edge(!left),4+random(2)),at(edge(left),1+random(2))];
+ const safe=new Set([start,gate,...around[start],...tokens,at(5,1)]);
+ // Reserve a connected path towards the lift, including the optional detour.
+ let p=start;
+ for(const target of [...tokens,gate]){
+  const dx=X(target)-X(p);
+  const route=shuffle([...Array(Math.abs(dx)).fill(Math.sign(dx)),...Array(Y(p)-Y(target)).fill(-N)]);
+  for(const offset of route){p+=offset;safe.add(p)}
+ }
+ // Also keep a direct two-crystal route from the second pickup.
+ p=tokens[1];
+ const toward=5-X(p);
+ for(const d of shuffle([...Array(Y(p)-1).fill(-N),...Array(Math.abs(toward)).fill(Math.sign(toward))])){
+  p+=d;safe.add(p)
+ }
+ const mines=new Set(shuffle(grid.filter(i=>!safe.has(i))).slice(0,16+floor*4));
+ const powers=new Map();
+ for(const [type,row] of [['ice',8],['guard',6],['radar',3]]){
+  const free=grid.filter(i=>Y(i)===row&&!mines.has(i)&&!tokens.includes(i)&&around[i].some(k=>safe.has(k)));
+  powers.set(free[random(free.length)],type)
+ }
+ return {gems:new Set(tokens),mines,powers}
+}
+let g,clock=0,last=0,muted=false,sound,high=0,active=true,particles=[],frameTime=0;
+try{high=Number(localStorage.getItem('escape-4-best'))||0}catch{}
+function fx(type){
+ if(muted)return;
+ try{
+  sound??=new (window.AudioContext||window.webkitAudioContext)();
+  if(sound.state==='suspended')sound.resume();
+  const [a,b,d,v,w]=({step:[135,52,.075,.05,'triangle'],pick:[480,1600,.29,.075,'sine'],pulse:[780,170,.53,.08,'sine'],boom:[125,20,.48,.17,'sawtooth'],escape:[260,1240,.55,.09,'triangle'],danger:[87,43,.14,.13,'sine']})[type];
+  const t=sound.currentTime,o=sound.createOscillator(),gain=sound.createGain();
+  o.type=w;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d);
+  gain.gain.setValueAtTime(v,t);gain.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(gain);gain.connect(sound.destination);o.start(t);o.stop(t+d)
+ }catch{}
+}
+function count(i){return around[i].filter(j=>g.mines.has(j)).length}
+function reveal(i){
+ g.seen.add(i);
+ if(!count(i))for(const j of around[i])g.seen.add(j)
+}
+function reset(floor=0,bank=0){
+ const board=generate(floor);
+ g={...board,floor,bank,p:start,from:start,motion:-1,seen:new Set(),trail:new Set([start]),armor:1,phase:'ready',prior:'',cool:0,wave:-2,shake:0,flash:0,until:0,note:'',speed:[3.8,3.1,2.65,2.8][floor],heatTime:0,frozen:0,radar:0,rate:1,warning:-1,strike:0,nextStrike:2.5,blastUntil:0,blastRow:-1,beat:0,side:1,steps:0};
+ clock=0;last=performance.now();particles=[];reveal(start);
+ el('runCover').hidden=true;el('hold').disabled=false;el('hold').textContent='Pause';
+ el('depth').textContent=['01 / 04 · Ember','02 / 04 · Rift','03 / 04 · Inferno','04 / 04 · Warden'][floor];
+ el('story').textContent=[
+ 'The lower mine has collapsed. Grab two crystals to power the lift. A third doubles your score.',
+ 'The radio is breaking up. Keep climbing. The lava slows a little when it gets close.',
+ 'The last safe tunnel is gone. Use a blue snowflake to stop the lava for four seconds.',
+ 'The Warden guards the surface. Dodge its red attack row and take two crystals to shut it down.'
+ ][floor];hud()
+}
+const taken=()=>3-g.gems.size;
+const lava=()=>11.7-g.heatTime/g.speed;
+const gap=()=>lava()-Y(g.p)-.5;
+const alive=()=>g.phase==='ready'||g.phase==='running';
+function note(t,d=1.5){g.note=t;g.until=clock+d}
+function particlesAt(i,color,num){
+ for(let k=0;k<num;k++)particles.push({x:X(i)*S+30,y:Y(i)*S+30,dx:(Math.random()-.5)*260,dy:-Math.random()*190,life:.24+Math.random()*.5,color})
+}
+function finish(reason){
+ const win=reason==='lift';
+ g.phase=win?'won':'lost';
+ const pts=(500+Math.ceil(Math.max(0,gap())*100)+g.armor*100)*(taken()===3?2:1);
+ g.total=g.bank+(win?pts:0);
+ if(g.total>high){high=g.total;try{localStorage.setItem('escape-4-best',high)}catch{}}
+ el('endTag').textContent='SHAFT 0'+(g.floor+1)+' / 04   ·   '+g.total+' PTS';
+ el('runTitle').textContent=win?(g.floor===3?'Sunlight at last!':'Lift secured!'):reason==='lava'?'Caught by lava':reason==='warden'?'The Warden struck':'Mine explosion';
+ el('runDesc').textContent=win?(taken()===3?'All three! Double points. ':'Two crystals recovered. ')+'+'+pts+' points in '+clock.toFixed(1)+' seconds.':reason==='lava'?'Keep climbing. Two crystals are enough to open the lift.':reason==='warden'?'Move up or down before the red row explodes. Two crystals disable the Warden.':'Your shield was gone. Use sonar before crossing dark rock.';
+ el('advance').textContent=win?(g.floor===3?'Play again':'Next shaft →'):'Retry shaft';
+ el('resetRun').hidden=g.floor===0||win&&g.floor===3;
+ el('runCover').hidden=false;el('hold').disabled=true;fx(win?'escape':'boom');hud()
+}
+function detect(){
+ for(const j of around[g.p])g.seen.add(j)
+}
+function pickup(j){
+ const item=g.powers.get(j);
+ if(!item)return;
+ g.powers.delete(j);
+ const color={ice:'#55cbff',guard:'#62ffa1',radar:'#fa93ff'}[item];
+ if(item==='ice'){g.frozen=4;note('Lava stopped for 4 seconds!')}
+ if(item==='guard'){g.armor++;note('Extra shield equipped.')}
+ if(item==='radar'){g.radar=8;note('Detector active for 8 seconds.')}
+ particlesAt(j,color,19);fx('pick')
+}
+function attack(){
+ if(g.floor!==3||taken()>=2){g.warning=-1;return}
+ if(g.warning<0&&clock>=g.nextStrike){
+  g.warning=Y(g.p);g.strike=clock+1.9;fx('danger')
+ }else if(g.warning>=0&&clock>=g.strike){
+  g.blastRow=g.warning;g.warning=-1;g.blastUntil=clock+.34;
+  g.nextStrike=clock+2.1;g.shake=.15;fx('boom');
+  if(Y(g.p)===g.blastRow){
+   if(!g.armor){finish('warden');return}
+   g.armor--;note('Shield absorbed the strike!')
+  }else note('Dodged!',.65)
+ }
+}
+function tick(dt){
+ if(g.phase!=='running')return;
+ clock+=dt;
+ // Cap the extra pressure for a large lead. Ease off when lava is close.
+ g.rate=gap()<1.4?.78:gap()>5?1.16:1;
+ g.heatTime+=Math.max(0,dt-g.frozen)*g.rate;
+ g.frozen=Math.max(0,g.frozen-dt);g.radar=Math.max(0,g.radar-dt);
+ attack();if(!alive())return;
+ if(gap()<=0){finish('lava');return}
+ if(gap()<1.35&&clock>=g.beat){g.beat=clock+.53;fx('danger')}
+}
+function sync(){const now=performance.now();tick(Math.max(0,(now-last)/1000));last=now}
+function move(dir){
+ sync();if(!alive())return;
+ const j=pos(g.p,dir);
+ if(j===g.p||clock-g.motion<.085)return;
+ if(j===gate&&taken()<2){note('Lift locked. Find '+(2-taken())+' more.');hud();return}
+ if(lava()<=Y(j)+.5){note('Too hot. Move up!');return}
+ g.phase='running';g.from=g.p;g.p=j;g.motion=clock;g.steps++;g.trail.add(j);
+ if(dir==='left'||dir==='right')g.side=dir==='left'?-1:1;
+ if(g.mines.has(j)){
+  g.seen.add(j);
+  if(!g.armor){finish('mine');return}
+  g.armor--;g.mines.delete(j);g.shake=.32;g.flash=.18;particlesAt(j,'#ff8350',28);fx('boom');note(g.armor?'One shield left.':'Shield broken! Counts updated.',2)
+ }else if(g.gems.delete(j)){
+  particlesAt(j,'#66ffec',24);fx('pick');
+  note(['','One more to power the lift!','Lift open! Third crystal doubles points.','Double points! Run for the lift!'][taken()],2.4)
+ }else fx('step');
+ pickup(j);reveal(j);if(g.radar)detect();
+ if(taken()>=2)g.warning=-1;
+ if(j===gate)finish('lift');
+ hud()
+}
+function sonar(){
+ sync();if(!alive()||clock<g.cool)return;
+ g.phase='running';g.cool=clock+5;g.wave=clock;g.center=g.p;
+ for(let i of grid)if(Math.max(Math.abs(X(i)-X(g.p)),Math.abs(Y(i)-Y(g.p)))<=2)g.seen.add(i);
+ fx('pulse');note('Red spikes are mines. Follow the lit path.');hud()
+}
+function pause(){
+ sync();
+ if(g.phase==='paused'){g.phase=g.prior;el('runCover').hidden=true;el('hold').textContent='Pause';return}
+ if(!alive())return;
+ g.prior=g.phase;g.phase='paused';
+ el('runCover').hidden=false;el('endTag').textContent='PAUSED';el('runTitle').textContent='Catch your breath';
+ el('runDesc').textContent='Time is frozen. Collect two crystals, then head to the lift at the top.';
+ el('advance').textContent='Resume';el('hold').textContent='Resume';el('resetRun').hidden=false
+}
+function advance(){
+ if(g.phase==='paused')pause();
+ else if(g.phase==='won'){if(g.floor===3)reset();else reset(g.floor+1,g.total)}
+ else if(g.phase==='lost')reset(g.floor,g.bank)
+}
+function write(id,s){if(el(id).textContent!==s)el(id).textContent=s}
+function hud(){
+ write('loot',taken()===3?'3 · ×2':taken()+' / 2');
+ write('armor',g.armor?g.armor+' HP':'GONE');
+ write('danger',g.frozen?'❄ '+g.frozen.toFixed(1)+'s':Math.max(0,gap()).toFixed(1)+' tiles');
+ el('heat').style.width=Math.max(0,Math.min(100,(11-lava())*100/11))+'%';
+ write('sonar',clock<g.cool?'Charging '+(g.cool-clock).toFixed(1)+'s':'◎ Sonar · Space');
+ el('sonar').disabled=!alive()||clock<g.cool;
+ const msg=g.phase==='ready'?(g.floor===3?'Dodge red rows. Collect 2 ◆ to beat the Warden.':'Get 2 ◆ and escape. Third ◆ doubles points!'):
+ g.warning>=0?(Y(g.p)===g.warning?'▲ Leave the red row! ':'Keep clear! ')+Math.max(0,g.strike-clock).toFixed(1)+'s':gap()<.92?'▲ CLIMB NOW!':clock<g.until?g.note:g.radar?'Detector · '+g.radar.toFixed(1)+'s':taken()>=2?'Lift open! Climb to the top.':'Find '+(2-taken())+' more ◆ to open the lift.';
+ write('broadcast',msg);write('runBest','SCORE '+g.bank+'   /   BEST '+high)
+}
+const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function textAt(t,x,y,c,size){ctx.font='bold '+size+'px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=c;ctx.fillText(t,x,y)}
+function glow(x,y,r,c){
+ const gr=ctx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,c);gr.addColorStop(1,'transparent');ctx.fillStyle=gr;ctx.fillRect(x-r,y-r,r*2,r*2)
+}
+function sprite(map,colors,x,y,z,flip=1){
+ map.forEach((row,j)=>{for(let k=0;k<row.length;k++)if(colors[row[k]])rect(x+((flip===1?k:row.length-1-k)-row.length/2)*z,y+(j-map.length/2)*z,z,z,colors[row[k]])})
+}
+const miner=['....yyyyy....','...ywwyyooy..','..yyyoyyyoo..','..yyoowwwyo..','.yyyyywwwyyy.','..dkkkccckd..','..dkcwwcckd..','.odkkkkkkkdo.','.oyyodddoyyo.','.ddoyyyyyodd.','...oddoddo...','...kkk.kkk...'];
+const gem=['..wwt..','.wcctg.','wcccttg','wcttttg','cttttgg','.tttgg.','..tgg..','...g...'];
+function render(t,dt){
+ const c=ctx,b=reduced?0:Math.sin(t*4);
+ c.save();rect(0,0,660,660,'#080f19');
+ if(g.shake>0&&!reduced)c.translate(Math.sin(122*t)*g.shake*16,Math.cos(t*94)*g.shake*12);
+ const palette=[['#293649','#384b62','#4c6277'],['#36304b','#494061','#635578'],['#453039','#5d4346','#7d5953'],['#302340','#49315a','#805283']][g.floor];
+ for(let i of grid){
+  const x=X(i)*S,y=Y(i)*S,lit=g.seen.has(i),cx=x+30,cy=y+30;
+  if(y>lava()*60+12)continue;
+  const rock=(i*37+i*i*19)%31;
+  rect(x+1,y+1,58,58,lit?'#15202c':'#131d2c');
+  rect(x+2,y+2,56,53,lit?'#1c2c36':palette[0]);
+  rect(x+3,y+3,54,48,lit?(g.trail.has(i)?'#234344':'#203440'):palette[1]);
+  rect(x+4,y+3,52,3,lit?'#334958':palette[2]);
+  if(!lit){
+   rect(x+7,y+8,10+rock,2,'#ffffff12');rect(x+5,y+6,3,14,'#ffffff0d');
+   rect(x+13+rock,y+24+rock%14,5,4,'#0a10202e');rect(x+17+rock,y+21+rock%14,4,3,'#ffffff0c');
+   if(rock%4===0){rect(x+36,y+4,4,9,palette[0]);rect(x+31,y+11,6,4,palette[0]);rect(x+31,y+13,3,7,palette[0])}
+   if(rock%6===0){rect(x+5,y+42,13,6,palette[0]);rect(x+9,y+37,7,6,palette[0])}
+  }
+  if(!lit&&!g.gems.has(i)&&i!==gate){
+   const v=((i+1)*23497%71);
+   if(v<13){
+    const col=['#6e95a7','#a17fcf','#bd7761'][g.floor];
+    for(let j=0;j<4;j++){
+     const ax=x+6+((v*3+j*7)%37),ay=y+8+((v*7+j*5)%29);
+     rect(ax-2,ay+2,8,6,'#172433');rect(ax,ay,6,5,col);rect(ax,ay,3,2,'#e3f7ff8a')
+    }
+   }else if(v%5===0){
+    for(let j=0;j<6;j++)rect(x+17+(j%3)*5,y+4+j*7,4,8,'#19233499')
+   }
+  }
+  if(i===gate&&g.floor===3&&taken()<2){
+   glow(cx,cy,48,'#ff2049cc');
+   sprite(['p.......p','pp.....pp','prrrrrrrp','.rkkkkkr.','.kwyk ywk.'.replace(' ', 'k'),'.pkkkkkp.','..rwwwr..','..prrrp..'],{p:'#c278ec',r:'#f03964',k:'#260d24',y:'#ffb72f',w:'#ffffbb'},cx,cy+b,6);
+  }else if(i===gate){
+   const color=taken()>=2?'#6cffbe':'#ffb43b';
+   glow(cx,cy,54,color+'88');rect(x+7,y+7,46,47,'#111723');rect(x+8,y+6,44,5,color);
+   for(let a of [9,45])rect(x+a,y+10,5,42,color);
+   if(taken()<2){
+    for(let k=0;k<3;k++)rect(x+18+10*k,y+13,4,33,'#b28246');
+    rect(cx-9,cy-4,18,14,color);rect(cx-2,cy-1,4,7,'#35223c')
+   }else{
+    rect(cx-3,cy-6,6,20,color);
+    for(let k=0;k<4;k++)rect(cx-3-k*3,cy-12+k*3,6+k*6,3,color)
+   }
+   rect(x+15,y+48,30,3,color);
+  }else if(g.powers.has(i)){
+   const type=g.powers.get(i),color={ice:'#91eaff',guard:'#97f7ad',radar:'#ebafff'}[type];
+   glow(cx,cy,38,color+'72');
+   const icon={ice:['w..w..w','.w.w.w.','..www..','wwwwwww','..www..','.w.w.w.','w..w..w'],guard:['..www..','..www..','wwwwwww','wwwwwww','wwwwwww','..www..','..www..'],radar:['..www..','.w...w.','w.....w','w..w..w','w.....w','.w...w.','..www..']}[type];
+   sprite(icon,{w:color},cx,cy+2*b,5)
+  }else if(g.gems.has(i)){
+   glow(cx,cy,41+4*b,'#00ffe38a');
+   sprite(gem,{w:'#f1ffff',c:'#a1fff8',t:'#29e7db',g:'#038fbb'},cx,cy+2*b,5);
+   rect(cx+15,cy-21,3,9,'#d5fffb');rect(cx+12,cy-18,9,3,'#d5fffb')
+  }else if(lit&&g.mines.has(i)){
+   glow(cx,cy,34,'#ff425855');
+   sprite(['..r.r..','..r.r..','rrrrrrr','.rwkkr.','rrrrrrr','..r.r..','..r.r..'],{r:'#ff5265',w:'#ffdad2',k:'#3b1628'},cx,cy,5)
+  }else if(lit&&i!==g.p){
+   const v=count(i);
+   if(v)textAt(v,cx,cy+1,['','#7cd7ff','#7af1bb','#ff9175','#d5a5ff'][v]||'#fcd672',29);
+   else rect(cx-2,cy-2,4,4,'#7fb2b677')
+  }
+ }
+ if(g.warning>=0){
+  const y=g.warning*S;
+  rect(0,y,660,60,'#ff163a45');rect(0,y,660,4,'#ff4865');rect(0,y+56,660,4,'#ff4865');
+  for(let x=0;x<660;x+=60)textAt('!',x+49,y+15,'#ffced8',20);
+ }
+ if(g.blastUntil>clock){rect(0,g.blastRow*S,660,60,'#ff503daa');rect(0,g.blastRow*S+24,660,12,'#ffde87')}
+ const mix=Math.min(1,(clock-g.motion)/.095);
+ const px=(X(g.from)*(1-mix)+X(g.p)*mix)*S+30,py=(Y(g.from)*(1-mix)+Y(g.p)*mix)*S+30;
+ for(const d in steps){
+  const j=pos(g.p,d);
+  if(j!==g.p&&Y(j)+.5<lava()){c.strokeStyle='#ffcf795c';c.lineWidth=2;c.strokeRect(X(j)*60+3,Y(j)*60+3,54,54)}
+ }
+ if(clock-g.wave<.75){
+  c.strokeStyle='rgba(86,255,231,'+(1-(clock-g.wave)/.75)+')';c.lineWidth=4;c.beginPath();
+  c.arc(X(g.center)*S+30,Y(g.center)*S+30,240*(clock-g.wave),0,7);c.stroke()
+ }
+ const top=Math.min(651,lava()*S);
+ const fire=c.createLinearGradient(0,top-48,0,top+110);
+ for(const [a,col] of [[0,'#ff522400'],[.28,'#ff522475'],[.36,'#ff762c'],[.6,'#d53520'],[1,'#601227']])fire.addColorStop(a,col);
+ c.fillStyle=fire;c.fillRect(0,top-48,660,740);
+ for(let x=0;x<660;x+=10){
+  const h=top+Math.sin(x/29+t*4)*5+Math.sin(x/15-t*5)*3;
+  rect(x,h,10,13,'#ff6c24');rect(x,h,10,5,'#ffdc67');
+  const y=h+16+((x*37+t*24)%105);
+  rect(x,y,7,4,'#ff7d3877');
+  if(x%30===0)rect(x,h-((x*91+t*32)%46),3,5,'#ffb54eaa')
+ }
+ if(g.frozen){
+  rect(0,top-6,660,670,'#309aff8a');rect(0,top-6,660,6,'#a8f9ff')
+ }
+ if(!reduced){
+  for(let k=0;k<7;k++){
+   const x=(k*193+Math.sin(k+t)*18+660)%660,y=(t*116+k*93)%720-60;
+   rect(x,y,5,6,'#14182899');rect(x+1,y,3,2,'#97685399');
+   glow(x,top-((t*24+k*73)%102),37,'#db9c8130')
+  }
+ }
+ glow(px,py,84,'#ffe48055');
+ if(g.armor){c.strokeStyle='#89fbff8c';c.lineWidth=2;c.beginPath();c.arc(px,py,27+b,0,7);c.stroke()}
+ sprite(miner,{y:'#ffbd39',w:'#fff7c7',o:'#d36d1a',d:'#522e33',k:'#081427',c:'#52d8ff'},px,py+b,4,g.side);
+ glow(px+5*g.side,py-10,16,'#fff2afaa');
+ if(count(g.p)){rect(px+9,py+6,19,21,'#071324');textAt(count(g.p),px+18,py+17,'white',17)}
+ for(const m of particles){m.x+=m.dx*dt;m.y+=m.dy*dt;m.dy+=390*dt;m.life-=dt;rect(m.x,m.y,4,5,m.color)}
+ particles=particles.filter(p=>p.life>0);
+ if(!reduced&&g.flash>0)rect(0,0,660,660,'#ff98653a');
+ g.shake-=dt;g.flash-=dt;
+ c.restore()
+}
+function loop(now){
+ if(!active)return;
+ if(g.phase!=='paused'){
+  sync();render(reduced?0:now/1000,Math.min(.05,(now-frameTime)/1000));
+  if(Math.floor(now/100)!==Math.floor(frameTime/100))hud()
+ }
+ frameTime=now;requestAnimationFrame(loop)
+}
+el('advance').onclick=advance;el('hold').onclick=pause;el('resetRun').onclick=()=>reset();
+el('audioBtn').onclick=()=>{muted=!muted;el('audioBtn').textContent=muted?'SFX off':'SFX on';if(!muted)fx('step')};
+el('sonar').onclick=sonar;
+document.querySelectorAll('#escape [data-dir]').forEach(btn=>btn.onclick=()=>move(btn.dataset.dir));
+canvas.onpointerdown=e=>{
+ if(!alive())return;
+ e.preventDefault();const r=canvas.getBoundingClientRect(),dx=Math.floor((e.clientX-r.left)*11/r.width)-X(g.p),dy=Math.floor((e.clientY-r.top)*11/r.height)-Y(g.p);
+ if(!dx&&!dy)sonar();else move(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up')
+};
+const mapping={arrowup:'up',arrowleft:'left',arrowright:'right',arrowdown:'down',w:'up',a:'left',s:'down',d:'right'};
+document.addEventListener('keydown',e=>{
+ if(!active||e.metaKey||e.ctrlKey||e.altKey)return;
+ e.stopImmediatePropagation();const k=e.key.toLowerCase();
+ if(!mapping[k]&&![' ','p','escape','enter','r'].includes(k))return;
+ if(k==='enter'&&e.target?.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return;
+ e.preventDefault();
+ if(mapping[k])move(mapping[k]);
+ else if(!e.repeat){
+  if(k==='p'||k==='escape')pause();
+  if(k===' ')sonar();
+  if(k==='enter')advance();
+  if(k==='r')reset(g.floor,g.bank)
+ }
+},true);
+document.addEventListener('visibilitychange',()=>{if(active&&document.hidden&&g.phase==='running')pause()});
+el('other').onclick=()=>{
+ active=false;el('escape').hidden=true;el('puzzleShell').hidden=false;window.scrollTo(0,0)
+};
+el('backRun').onclick=()=>{
+ active=true;el('escape').hidden=false;el('puzzleShell').hidden=true;window.scrollTo(0,0);
+ last=performance.now();requestAnimationFrame(loop)
+};
+reset();requestAnimationFrame(loop);
+})();
+</script>
+</body></html>

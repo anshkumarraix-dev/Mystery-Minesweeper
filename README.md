@@ -1,13 +1,21 @@
-# Mystery Minesweeper
+# Mystery Minesweeper — The Last Escape
 
 <img src="assets/0.png" width="32%" alt="First steps"> <img src="assets/3.png" width="32%" alt="Echo chamber"> <img src="assets/5.png" width="32%" alt="Wildcard">
+
+## The Last Escape
+
+[Download Play.html](https://github.com/anshkumarraix-dev/Mystery-Minesweeper/raw/refs/heads/main/Play.html) and open it in a browser. Collect two crystals to power the lift, or risk a third for double points. Climb four shafts and dodge the Warden’s red attack row in the final shaft.
+
+Move with WASD, arrow keys or taps. Space activates sonar, P pauses and R restarts the shaft. Walk over a snowflake to freeze the lava for four seconds, a shield pickup to absorb an extra hit or a detector to reveal nearby tiles for eight seconds.
+
+The escape campaign is browser-only. Choose **Puzzle modes** to play the original games, which are also available on the C++ desktop build.
 
 **Can you work out what the second number is counting?** Solve six minefields while using open tiles as sensors.
 
 ## Choose a mode
 
 - **Classic** keeps ordinary clues visible throughout the round.
-- **Mystery** adds a secret Signal Lens to every board. This is the default.
+- **Mystery** adds a secret Signal Lens to every board. This is the default puzzle mode.
 - **Expedition** adds the report’s fading clues and dynamic events to Mystery.
 
 ## Try the Signal Lens
@@ -52,10 +60,10 @@ Or use CMake with -DDESKTOP=OFF. To test the demo script with Node.js, run the f
 
     node test-demo.cjs
 
-## Controls
+## Puzzle controls
 
 Choose a mode with the mouse or M, then start a field with 1–6. Use the arrow keys and Space or left-click to reveal. Select an open tile to sample or restore it. Right-click or F toggles a flag. Touch users can toggle Flag mode. H uses the single emergency scan after the first move. R retries, Esc returns to the menu and N advances after a win. P pauses. Resume with P on desktop or the Resume button in the browser. F12 saves a desktop screenshot.
 
 ## Expedition events
 
-Fields 01 and 02 teach stable and fading clues. Field 03 can move a mine on every third reveal if a visible and solver-approved move exists. Field 04 refreshes clues near new numbers. Field 05 previews a diamond-shaped blast. Field 06 picks an event each round. Every mode checks the opening for a logical solution before starting.
+Fields 01 and 02 teach stable and fading clues. Field 03 can move a mine on every third reveal if a visible and solver-approved move exists. Field 04 refreshes clues near new numbers. Field 05 previews a diamond-shaped blast. Field 06 picks an event each round. Every puzzle mode checks the opening for a logical solution before starting.
