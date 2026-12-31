@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mystery Minesweeper</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#91f5cd;--line:#343547;--muted:#b3b6cb;--panel:#1a1b2b;--accent:#a5ebff}
+body{background:radial-gradient(ellipse at 75% -10%,#292641,transparent 63%),#10111d;color:#f8f6ff;font:16px system-ui,sans-serif;margin:0;min-height:100vh}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(#c1baf627 1px,transparent 1px) 0 0/24px 24px;z-index:-1}
+.wrap{width:min(1080px,93%);margin:auto;padding:20px 0}
+header,.row,nav,.brand,.meters{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:18px;border-bottom:1px solid var(--line)}
+.brand{font-weight:850;letter-spacing:-.75px;font-size:20px;line-height:1}
+.brand svg{width:35px;height:35px;flex-shrink:0}
+button{font:inherit;font-weight:620;font-size:14px;border-radius:10px;cursor:pointer;background:#26283b;border:1px solid #41435b;color:inherit;padding:10px 15px;transition:transform .16s,background .16s,border-color .16s;touch-action:manipulation}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible{outline:3px solid #ffdf8d;outline-offset:2px;z-index:3}
+@media(hover:hover){button:enabled:hover{border-color:var(--accent);background:#33354b}#levels button:hover{transform:translateY(-5px)}#levels button:hover img{transform:scale(1.07)}}
+button:enabled:active{transform:translateY(2px)}
+button.active,button.correct,button.active:hover,button.correct:disabled{background:var(--mint);color:#132724;border-color:var(--mint);opacity:1}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.3vw,54px);line-height:1.1;letter-spacing:-.055em;margin:6px 0 10px}h2{font-size:28px;letter-spacing:-1px}
+p,footer{color:var(--muted);line-height:1.5}
+small,.tag,.meters span,#progressText,#summary{font:700 12px ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:1.25px;color:var(--accent)}
+.intro{margin:28px 0 23px}.intro .row{align-items:end}
+#levels{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+#levels button{display:block;overflow:hidden;padding:0;text-align:left;border-radius:17px;background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 0 #0a0b14;min-width:0}
+#levels button:hover{border-color:var(--accent)}
+.scene{position:relative;overflow:hidden;display:block}
+img{width:100%;display:block;image-rendering:pixelated;transition:transform .45s}
+.tag{position:absolute;top:12px;left:12px;color:white;background:#10111de6;border:1px solid #ffffff3d;padding:5px 8px;border-radius:6px}
+.info{display:block;padding:14px 17px 16px}
+.info strong{font-size:21px;letter-spacing:-.55px}
+.meta{display:block;font-size:13px;font-weight:500;margin-top:6px;color:var(--muted)}
+.arrow{color:var(--accent);font-size:21px}.best{color:var(--mint);font-size:12px}
+footer{text-align:center;font-size:13px;margin:21px auto 0}
+#play{max-width:940px;margin:18px auto}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:24px}
+#board{display:grid;gap:var(--gap,3px);aspect-ratio:1;container-type:inline-size;background:#101222;padding:9px;border:1px solid #464862;border-radius:16px;box-shadow:0 6px 0 #090a12;margin-top:14px;user-select:none}
+#board button{min-width:0;min-height:0;padding:0;border:0;border-radius:13%;font-weight:850;line-height:1;position:relative;background:linear-gradient(155deg,#515670,#3b405a);box-shadow:inset 0 2px #ffffff24,inset 0 -3px #2a2c45}
+#board button.open{background:#1c1e30;box-shadow:inset 0 1px 2px #090a1444;animation:flip .22s ease-out}
+#board button.mark{background:#554337;box-shadow:inset 0 -3px #3c302a;animation:pop .2s ease-out}
+#board button.flash{box-shadow:inset 0 0 0 2px #ffcf67;background:#6b462f}
+#board button.hit{background:#e64e68;animation:pop .35s}
+#board button:hover,#board button:focus-visible{outline:2px solid var(--accent);outline-offset:0;z-index:1;filter:brightness(1.23)}
+#board button.open:hover{background:#2a2c41}
+@keyframes flip{from{transform:scale(.8);opacity:.6}}
+@keyframes pop{50%{transform:scale(1.09)}}
+#play .row{flex-wrap:wrap}
+aside,dialog{background:var(--panel);border:1px solid var(--line);padding:17px;border-radius:17px}
+#vista{height:85px;object-fit:cover;border-radius:10px;margin:0 0 15px}
+.meters{gap:4px;font-size:18px;font-weight:750;font-variant-numeric:tabular-nums}
+.meters span{display:block;font-size:10px;color:var(--muted);margin:0 0 4px}
+#progressText{font-size:11px;margin:14px 0 6px}
+.track{background:#36384b;border-radius:8px;height:6px;overflow:hidden}
+#progress{height:100%;background:var(--accent);transition:width .3s}
+#rule{font-size:18px;margin-top:18px}
+#status{font-size:14px;color:#ffda8b;margin:4px 0 10px}
+#choices{display:grid;gap:5px}
+#choices button{text-align:left;padding:8px 12px}
+#choices .used{color:#ff94aa;opacity:1;text-decoration:line-through}
+#tip{font-size:13px;margin:13px 0}
+#scan{width:100%;color:var(--accent);margin-bottom:9px}
+aside .row button{flex:1;white-space:nowrap}
+dialog{padding:26px;width:min(440px,90vw);color:white;box-shadow:0 28px 120px #000b}
+dialog::backdrop{background:#080916dd;backdrop-filter:blur(9px)}
+dialog p{margin:14px 0;font-size:15px}
+dialog b{color:white}
+#resume{width:100%}
+[hidden]{display:none!important}
+@media(min-width:801px){#play{max-width:min(940px,calc(100vh + 115px))}}
+@media(max-width:800px){#levels{grid-template-columns:repeat(2,1fr)}.game{grid-template-columns:1fr;gap:15px}#play{max-width:600px}#vista{display:none}aside{padding:15px}#choices{grid-template-columns:1fr 1fr}#choices button{font-size:13px}#board{padding:6px}#board button{box-shadow:inset 0 1px #ffffff24,inset 0 -2px #2a2c45}.controls{display:none}}
+@media(max-width:540px){.wrap{padding-top:12px}.brand{font-size:15px;max-width:135px;gap:7px}.brand svg{width:28px}button{padding:9px 11px;font-size:13px}nav{gap:6px}#levels{gap:13px 10px}.info{padding:10px}.info strong{font-size:16px}.meta{font-size:12px;line-height:1.5}.tag{top:5px;left:6px;font-size:10px;padding:3px 5px}.intro{margin:18px 0}.intro p{font-size:14px}#summary{font-size:10px;letter-spacing:0}.intro .row{align-items:center}.arrow{display:none}h2{font-size:22px}#play{margin:12px auto}#board{margin-top:9px}#levels img{height:80px;object-fit:cover}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<body><div class="wrap">
+<header><div class="brand"><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#91f5cd" d="M7 0h2v3h3V2h2v2h-1v3h3v2h-3v3h1v2h-2v-1H9v3H7v-3H4v1H2v-2h1V9H0V7h3V4H2V2h2v1h3z"/><path fill="#181b2b" d="M5 5h6v6H5z"/><path fill="white" d="M5 5h3v2H5z"/></svg>Mystery Minesweeper</div>
+<nav><button id="menu">← Fields</button><button id="help">How to play</button></nav></header>
+<section id="home">
+<div class="intro"><div class="row"><h1>Choose a field</h1><span id="summary"></span></div>
+<p>Clear every safe tile. From field 03, watch for clues to a hidden rule.</p></div>
+<div id="levels"></div><footer>Press 1–6 to start a field. Your first reveal is always safe.</footer></section>
+<main id="play" hidden><div class="game">
+<section><div class="row"><div><small id="stage"></small><h2 id="title"></h2></div>
+<nav><button id="flag">⚑ Flag</button><button id="pause">Ⅱ Pause</button></nav></div>
+<div id="board" role="group" aria-label="Minefield"></div>
+<footer class="controls">Click to reveal &nbsp; · &nbsp; Right-click to flag &nbsp; · &nbsp; H to scan &nbsp; · &nbsp; R to retry</footer></section>
+<aside><img id="vista" alt="">
+<div class="meters"><div><span>Time</span><div id="timer"></div></div><div><span>Flags</span><div id="stats"></div></div><div><span>Score</span><div id="score"></div></div></div>
+<div id="progressText"></div><div class="track"><div id="progress"></div></div>
+<h3 id="rule"></h3><p id="status" role="status"></p><div id="choices"></div>
+<p id="tip"></p><button id="scan">◎ Safe scan &nbsp; −100 pts</button>
+<div class="row"><button id="retry">↻ Retry</button><button class="active" id="next">Next field →</button></div>
+</aside></div></main>
+<dialog id="guide"><small>Mystery Minesweeper</small><h2 id="heading">How to play</h2>
+<div id="instructions">
+<p><b>Read the numbers.</b> A 2 means exactly two of the eight surrounding tiles contain mines. Open every safe tile to win.</p>
+<p><b>Mark suspected mines.</b> Right-click or use Flag mode. Tap a flag again in Flag mode to remove it. Turn Flag mode off to reveal.</p>
+<p><b>Watch for changes.</b> Tap a faded dot to restore its number. On fields 03–06, use up to three guesses. A wrong guess costs 50 points. A correct one earns up to 400.</p>
+<p><b>Need a hint?</b> A safe scan opens one unflagged safe tile for 100 points after your first reveal.</p>
+<p>Arrows move · Space reveals · F flags · P pauses · 1–5 submit guesses</p></div>
+<p id="pauseNote" hidden>Time and fading clues are frozen.</p>
+<button class="active" id="resume">Got it</button></dialog>
+</div>
+<script>
+
+const $=id=>document.getElementById(id),levels=[
+  {"size":9,  "mines":10, "seconds":0,  "rule":0},
+  {"size":12, "mines":20, "seconds":20, "rule":0},
+  {"size":12, "mines":22, "seconds":20, "rule":1},
+  {"size":14, "mines":30, "seconds":15, "rule":2},
+  {"size":16, "mines":38, "seconds":12, "rule":3},
+  {"size":18, "mines":50, "seconds":10, "rule":-1}
+]
+;
+const scenes=["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAABGCAMAAACt62vwAAAANlBMVEVEe77f+f9Kg8JQjMf/8q9WlMtXj71cndBiptQ0bJlortkVO1EgWXhut910v+IzmoHF74xx1IU60W2qAAAE+klEQVRo3t2Y2YKbMAxFoUOZOCYF/v9nC160WLKxCZOkvQ9N8HqPJJt0uq5Bfcvg/0aH1JeH5ZVxvnqvf6hGwOqvVvXNM35U7QAfJglQHeHPSIWWgc9wphmjigBfifqvD5FihAGEtu5jbA9FGmE8qvtJ/7XLDqjcHLCuA7QauBR44NKs5+K/PXa/K9TXDCppHMds35CqbekqgKepCgDDcJ5gT0kC8HSs5Q79bn/MIQxDhqDWSS4DrPDeAFC9Z/ct1Qt9NwumjlRi2KArv6xo6UTXs9YTXQsgxTPQZ1UKdq19iTAMTxN0B/19deO7AG61conINPf6lFETHZAFqHZ1uxagv7ERHwFgjGGHYbPQV2nMC5hfBMCekxjm9RKA/tbdd5ldd0XG8K7g4H4oZnhbQUPo74r1rXP7V1nRTZB6HkBb9RAgDssA3JUNAIBsaK0DMCb1ydxDn2pBcc4HjmEBtZgU+3JxebTiQwmgfwnAnoJgJg8gU0szYMw0TejzAfLPpDPd/KFIOGRB0HMAAPnVe7G+f7T2sQFYCx63BgSw9hUAuYv38SiujwDTtAFEl7tniP/2MHlVIkh3JlXhIIyl1bXJZwHsZwJ4m65qsJ4mFDiwdifw/276A6qwX0AQTW7XsDQcx2TMn81GLQDmyHlvAgD8/Qv4G50fb2qfndijAH6BQ4BtGAGg7QhgvRAgIpTCzwBCEjjAiN/2D2NgVxf+fV50QfewKcB0BGCJcOP3A1gEsCFZE2uHBKkAJOtq+acAO0IAMAqAmZJtk2fmvwnAXgbgfDwBsO2+fQYA90EcEv+cwJYBYHn2Zod4GPpWxLLEqvDWUreqjAdwOagHsFYnmCB0EgB8MwB6rp4HCG6IReY37z8SRNNsBwTAEoASgsqIiHCcq+w7M264bQCwNkcQdq8DUDMQAaY2gEm/hVjNlOIfCfQkEwDRIZrcC67Se7ADpuQZYJ4ZTqJwg5QBtB7RRO75A88sts0A+08ui59GKx5OUA0wnQDwYWw5xJcAVAT7EMA7exogBi+njNOrACwHsKSZjbke4JR/WUIpwDxb/Jo8zMuyyEPs24NmfJqpsEV0kQHLgn+YyIzZNsTpWgaomF05J0HbfaXWBYnmnalI4PfX/OsAbEgwlwGQsVzIY9YuGZhzzaeDlbQaVACu1SkLsK6zHwGP+/NCFHrX0B9E+lbXHjPgW2Dc7Iaik6QYKgD8Rpn2hZkizngswY0YvTeSP80tGAo+EiKZAyAxZgFf/fbKkiFy6I4EnhchY6AsbkEMO+uG9bAAZqUWjs9AEl5hIVZMhHPBV8oNS0ksQWuH9CwEO+ZcrK0CMMo0NH6VxX1TCmPr1SsREDBV/iv3zlMdK0qrjeozsGJNY1bhgMYNY/M8ZxcKl88a/bFDHq8i34y3GknAWQD14JEaXgPAvmXBPiDQGo9iZ1ieKVaKzQCWrMbjlpzMI/vRAX9hgPtl5RuRDZiVkwCLCI0I1rF9ysBCjEx6psPUZRUxqgGILxBWt+wdVVE9KUPyO4q8oSUCy8AZgPCCjbvKC6PNPkKInzbJey9uRADSZaoArPhhIO7VVvtlMroR/+1zEkD7zUYr4EL7yIAhKg2tA8jBiB+3VzJAhIrj2gFeppCFBCBNSEfGQ+n9WGmcQGBnTrnvOj6B/kfize6jI3Z5yAuj0+a823aOQauKDz4DjCF7YfwFbq3GyOfDDukAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAABGCAMAAACt62vwAAAAOVBMVEVpUqv/ztR3WaqFYKr/88aTZ6m0eLqhb6mwdql2VZErK1u+fajMhajajKdTQ4Hok6eZUZr/zqLae7BPxn77AAAFAklEQVRo3tWYi3bbIAyGzZZmNW2p7fd/2JmbkIQEOHVz+XdO49gg/R8SuN00vZDMow08j+65FC+67OO2/7y4nhTA7P9eGmBc059h1ko3TzwV4O+PZO44S9YPASpdTo7XpT0R4FJ0OkUTQEA0+hcq0X6NYJRoZwC8vZm3A2IAcP/CdSToTzQxZ5pvZp0/v1zuSYDTDwJ0tPu9enECHG4k9A35p6orjNYljfAawOGlPQpgzPRvXMYoD5J9jtCIJMTW1bQ0BtAJfxhAi3xoNaOaAMFSP9aV6hABBxAStsl0APPLAHI99/lGGCh1XQJ4VwWO4lfTG1YjvB8VSbinRJrnWZyiAxhrWbxfBzCNhADAFlID2MMAgC9r0JB7xDBoW4pV25/lGtwGYPKPMwBiRGM4AF6vBsCHpBADA+wI4piGdoCPIe1jPz5MNb8MmLH4bBHACAAyZBNgzL+JBT4IAJtbAMgRKABj6NkXmdVit+Yn49YShFcGoC+O6TPIX8arMr8CuF4/+ZiewvA9KUylkqaE0VkGWqcAzDMO0QSwop97Anz2AVBRWEQBIPhoOg4J8I28hgKCOj9HwJsXA+xfMAD6hmNaa8UmsteWHgMwz19eNJQMkOoiPkIZ6Q3nXLz5hdSaHkaTbxwgWf76IgDOMf+1zXTzEQAWf3GOAsScfYB8VwKIVjED2HcBwYcPSf0F6zRsPwdxKJoLAPmOB9g//CJoANZKBBbpvgAhZRtgD9gDsA0AmhuZwfKmv7+/wZncPipADpIBfAANILl1qv/7AqScOYy/zADOle3hqk3gUBKrA2C/uv3MQEbVuxceuzKOAjibSrA7VwHylFnxTwhIbkjfAwg/xwBmh+y7vLYRIG6PEM6VBQfmvErWqgSs+ii9CADO8ulaN11VTlcDzCIALDi4TADW6gRs8U4AwBWIQ3EHFWceAFY6AaTzjwCgrzVBVf1iUmNwqL1mLgEAuoYAuAoADoorNpy2Wu3eVesPrtsAQKEDlAgRQNrEDm3i8sBVK17OAf93ui2frtp9M3c3ph6A4wD52puaWHFiOLrSGoC7XmX/JwDQEMXLuQCzUoDD6gWhAHDtf04MLb0fiIYBbibotCFeTQ1gCbJ2jR9Ei3DP316D/Mf+HP5Hd1nWBRRHdIUDCaJe0DUCCM5XNgITWPEuzlgIbtIKavhPriWAPHQPcACg1uWCQdaWVeVxqwB7VuYCAMD55oVGbBu/Qx9EBcvbhvPCM34ruN+oMhS6lSfYpgpA7KDoSzBaT11rI2H9V6yNshAijleN0zLLAHYLJQiW5JWGLAv1kgvga8Bb2IdLY3J7b7LCE1IHyNfoIAKw5dbmSw3LuErVLy0UHbKNUlWJ91byropEXLm7qdjf1mSXF40XeolNm1s3LbHgHhBQp+c9zLp/gQxr1U3UTGMPKEP2RzgVqjjZl6L7CoH2P94sG2o6OpS2gwoApDVAlS0lieu+Nt1nBHr6pIt6S7DlX6VTXQFoCTag8NqR3t0CAjsiq07HG5fumjMAapPae6ZVBOEEgOZBZWGAnbhjAKco9JF6lJLjc00jlqcCCH3UcA8PyCuuF/OuAEofMRbUS08HEBHKUqOzGf2Gl68GdsD9AaR3Mznjyvmw9s/QhwAEh+SdohzE9LwmfwlggGUR3kPbuo4ejzczDB7EvUETWRD0e8Fv2j9TU8JkFX20raMAtKaP9nRI/wE4sr9HfbNTUQAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAABGCAMAAACt62vwAAAANlBMVEXOZVH/4qTSbVHXdVL/87TcfVPFbkjhhlTmjlWgTkTrllXwn1Y0JEVwOFP1p1enSET8x2vvgFKYvtBZAAAFNElEQVRo3tWY4YLiKgyF27suyi4M7fu/7G2BQBISWis6s+fHqATC+UKo7k7TN2r+Z5L+Q/v/BDc/qwaHlv77OZqvLHoFYD4TPuPqkvMBAG8zNQpgRgJTp3zNFyJXyadfoub4B+nXT5UMMGsigK/ppkaUPZ8BeLNuVS8ApOg3ANyokCP95HWS6fem+XdfR/Gn5t64SNQYsyfB6qebnvB2lanvnxKMArjsT8pF1SMwSUoLNVlbgLPYL/jvAMwAoOcSAIy5V9Vt7iPEvd/vN1lxtsE6mdUYAFCv/hCSohEAWBHg9OwrZwD7xD3m200lMFya5XuN7NMOAAYdAOzBfZtBAJseSPNjrOoW3L+p7wTNjZH5gbymSRLA68r3pwtgLgCYBzJLAcYiIABiiZYfhtAEu4sw4EqgUpQZzwDgVE1lqHX8oJMAtrenAOoGDzoqABjz50C7HzGwLTXwzrAIU6djsn2GIGTBYQZgRHPJOq1rfZs3IAAlVWsy9f4LAFYHiPPbEmpYcWa0yjb6A7WQbSr+LRX1ZGCExxoA1gNab21jc4IwdQ5NMx8AWNYLOgBEjRSbbLPB3yTjnPlLRqoEW9JYR9mQZp/Z7MD1AehIB8C2aY4B7BgA2xxmtNgBEO2oVr33fDa/rVaTEmUA6DAt+N1fegA2PQ0SvNSz7wPw1uN6T2WuRTf8CwFsI1+70t8v8FAA2r3wgfqkXjvYnmjU+wqQV055GK2AnXaAlGEHYgA5twiAbqcnAFaqtgwAnnB0s55kU6IE4K1znmYsALB8B3BVkg1vvKdpbLUPDIJLvkgZJ5l8nXYA4NDIYACfTFnvBYRDgOSsC7AVvwfg6XbW0toIm+4IuBlSWARwrRSA7XXa/0bgmCzvbCBN3CqfSQhgPwN4cMIBfC6iAoBCtq6qIGcAPAUoyaxvAeAKAkA55OqAdag4nENWWAQrMsRVAJytZEml25FkANmlGlLWUQDr81bllU+PTYMAXJONAsQRAJD7e4h6AMQkfFABfDofRxK/HyDudQ7AAcjkm0PKh4nGOcD77D8N4M4C+A8C+CMANOjaS5wtszuAAN5p/zkABwCuRugkBFCyvh3AKwCUADxqAOQJTADe69+TrQ4A2jugANCs3wJAtiZ3IE0JSc4ty5LeFMVAGsZTJeXF+PPCx0D1v+jEWbAVf22CE7YZEAkCKNmPAGSmbTUzmJ1jyIUuaI1z//tHCcBx//FQluYE9NLmsB7j7oXVMgAYAcsOAxTj6y4CsGblbCtSTMg+7iNhxcVFk0KosxNIGk1a2VahbgmvvLoVIBuHFNS+YKWjhED8MoP7JPQf1TCposS5sQw5B6qdAuByjAM0Vyx+6NlvRgKxte4ZUhedTVDsNO0tAfBLsNb2hyTpIMppLHko4ulklaEWvTm76D/PC7VFqUe1hVLJ2aylgXb5IFh3rWKfsZ4rE3j/0MKHwtA29KIBhJWS9FUOIncv1I0xhGoFO2zsE+PNRasAW1BvodozJwDqQVCRb4D2HiDv+SssCE8hcmKIAD9FdYBw5gAwBJHYZ22XKLeA9GV7BPQ2MgCXC7+cPYCzfaZdamgi9niV1NkCAazsdRQDve0hPdtDbSUA6PxwOgfAQUYixAbPCO3txb8/ns0+PbvgIkJoe4fdj2V53v2nADaE+muofA+Han29VPxPAjhym+HHKDw5LxY/AexXPOb+CEIqP/KeW/962ol8GYWrB3kaof6DID9DX7OfWujU42oYwoIa6erNZQCfFP31MaBmnwZw5NfHgGz/A/S71VYav9a8AAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAABGCAMAAACt62vwAAAAOVBMVEUxRYnI+v/C2/84S5FAUplHWKFPX6lWZrFlY7IZHEdebLlGRYBlc8GA6v81OXFteclQU6h7pOx0gNGKkCKAAAAFMElEQVRo3tWYjXbbIAyFbZpuJi4M7/0fduZHIIGwATtZe89Za2wQ95OEk26aLmue5/HF4vr+NxD8NMP3SnQ/uB76W0X9mD++qUTTLHsEe+b3RW8P1xxPZJvvFZi/bQ1aNH0M95AYenQ7wOPxEI9BDS8c2y0J3Z3e6qGm+TUAxeRW9ayZk7KtWeuFXgIwZJ8gtG88fXI6QhafhxLxR9Jcmzznolt/NogFmFtWFq7tL3ZPZ6zJ/9y9MwswEudQrf47Cn0IUNmwNWSr/5sAfr1cu7Pafd56UFt0DmAkziFBFYxTZ/B3AJDYkWiebyGgAKN17JM3WToX4hSg9DP9PtOyLKdzOjXv/0QVYH/WEYsCSHk7QKwlcu+uq2e4L/5EXJYAi9d9AC7FEJg9A0WE/wVw+H1EtAOcVOC5K7h8PqV8Yi1Y5Mm6rs8rilEZgL5IbwOAzJ8CdMadiEsCsOTC9tdeBASQhW0GiPgvAhBPXnz71wCOc8AALBRg+QpaONkHK9aXcJPFV7uYsBiAXePB9/3yXKxrDiA7AZokwAKT/wwgumVywuzHADiXS1VrrtpubA4FjVQyfNUBypS58ZT5900E/ZRJEQDVBoAKTjLDAKCpqoh7AqC1BgC4wwCQ3CtSg9CkbvinorKSBAFPVX4yDMnG5BYGkBITlADKEP+GxIsxiWWtGwBc8hYyX5lmAG2NaicM4IYucNqzANAah8w2CIbs2HupHCQAcG4TAMwt7PsdwoXWCEBKRFACaLUZRGBHowBxnbPAANjgPQA6A4Cx+xXzv+1RTfJvR3qt6G+Qs0oLud+iAGvaZH9oV/ng1RdfWqoJQEDw6f/JAGikA4J3bKMavwxGmgsLCH6PcCfaSQDwEKVpv/q7QPCKe+2XhxxjgNBBxwB6DCBV0gdAAPo6gOQA8LX376Ia8O9HVQA00D7pwQ5E1FhQIUuSglfsJ1GAeIhvBdAsADbiLiOAbgFIHneAaJQCZP3UA6ALAIylWYVTQgGq6WcBpCQEjQC6SLtGr5mYYYSlawTw+usF0HkHoR5K8d8AAM+qAKT3wWI8A1JyJTgH0AcAjMWafzjtFICcp2sAuvIaxa90sss4AHpHIwDsRSOLcAakzAiyM1AFWA8AGIIj/7gE7QDG+TQZgIEbSrliGqVUqGsYkxEjZYWv0QjuGAN/SdJpXHDryU0xwZu/KSd5oswyGEl7RGMNQJW5QFDNzr7Q5hKWdwOEzTe6if1RmmxmwfbnDCFtFefiXJrkPwFsyPSGBypqj7pF0RFR2MVOcsvcbPLIuDvhafovCQMhmeDECQdAtGUlCNmw7ZIIDO4p5C8YL8EiDikGuPf3YabJQ9i0IhiLI+sAvJTbEZwGFshorRxlbeASbubt45sm70ZfAQQQjkIPgFR2GZximiBjcG1SEyELtBjpOhbAFwmqnY4UmAZ+4qkCsNUpYhVS9uk16vO8Z/KKgPE42xiDdzKxk/yNeAJOAQ4VXp15b0PysncgdxBSAeKbyNtn9vIQPq1uOZ0wAkCq0CTDjP0pgt7ZWPsRAnqYlmgcwCFknY8SnPe7Sr/LqrgTcGCf7lrcGgVwDUkOsTduXaYPveIVhI9lBHDHftTGOIAs3kS0DnnXK5R8hwIYNv3jLi4AuOZUmYhp4j99HJMJqrF7XgIAZQhfF1iVtUH+fWUuGbgKEL5q1L9rqtArId/FB9ql9N8CkChYL8WHtrnT/m0AZ3T42/id9t8DIOlfFemle0fkNwEEiHS2zT323wogs7+pfiLAC/QPRjHLJKjUNqEAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAABGCAMAAACt62vwAAAANlBMVEVpJ1H/rIL/44Z2LVGENFKSOlKgQVOxS1WuR1OBM1S8TlTKVFRZJkwlGDDYW1V/ME7/pFPtSUTpBkp+AAAFXUlEQVRo3s2ZgYKcKgxF1baPyRaf+P8/W4EEEgyIju7s7e6MICT3BHCm7TC8o7Hz3ngU6HKWC2H8+3RPyI9pmj5CcNNKBIJP+K/o1+c1vTO5BBgPxh/dv+J/igTjJZAftAIEcgPAW2t6avZ4dWIG+L3XVorf1/Xe7J4EojU0h4yn42kdN/uXBRquxsFYpGdNy6zxbTwEOCr/JHXVT88qNzT8uaqp1OVIXmOlexwPJgaAK7mn6V6CdwCu5J6mmwhqBses5uSrK3AbwLsa/rukSde1YE2NvGG85P2fCTBW+vsBDqxM03MEftc37EsEY3QAb6UWaPweACU3AwiDtt8N4KVqer38mFdFVYD90BADALQwZvvxoqEVxbFSodtfaADl3LcAXj0ARZ4+AF9/D2DUlHEeQJl6bALkahb2YY9guCfVOh9c1VkAsQI512TuAaipAeBfvriyKyCN45cU+qWBJgJgSDkUuGLXNkJxgtm/9pLjQAPY/qS8Zp9biYnGzRh+Jg6QGUQVQiAT/Gj+zVdNhXsNwESAGMQoldsxGO/Y+FdjmPNtoASAUrz60GJIHcI+4MsOgCBML0BUAOAZCICeEwoAG7xfBdMG2KYAQA2A9HcT7PWXS9sDhjymOKCJA4CaXI0POcGPAFCstAAgrFcvANRUAQBenZQBGlKtMOxabYJsvj3PZgDImzFe9gFAfCBEM6VdA/0AiEsuNoA5KwPMcwYAuhEBAL1EM83E8D+KBrdHH8pmAMT2FyUAEIANc6xFANgAYDiXkQAI9S0ASwD0cKkB+LGb1825DYoAYSQMvu2xUlTbzuojbgB3KPhR7ywL20CgAUSjNwIos1KkSkg0o91GgCwEsBUAWwBoGeW67mvZBth5pWJ2AljrfxUAO+ReiluGtDhWAthY9jicA1i8E30LgJyFVRNwtmXQxwDJ1JBvQSCz1sraQUzD13M7blYCSGfkOQFYXiYrOmwaC2knWAQgEH9/ZgSAjQLAcgA8GXx5KJo/CDYZTwerAGATpV/ZzPP5hALAVgDmEiBe8uNVAShN8B1YdttzqgAkEMsaFYCyJhT3AKBS3LMAth9gbgAolTwAuE0qQDrLyf/WqAJojZ8IEK4GcTz4SWkBPOjfdhxiOxeHuAPAfhuAPXuIy7U5BHjUvQ3n79Qh7gTIUZ8GsPbUIQ5jFhS7DA3nwpVz8SLMoNvOxe7873I4Oss5GiS65HxdlArf0TO7R2oDiMwFAFnw1sv0hTnWxCtXte80gGR3538DKNGKGvAqFgBeivtzyjQhB72HVK4HYA1va1C89INSg+TSCoRmKua2cdbUs6wthdt+zkop1hiE5UgkZGUu5FzRMeC7n02Xa8JZ3epy/qg1WQgbf7uUFqOVOKEA4B3lOSk2FILFV+ZXNCoAMU1suZVF1gtLR5hXkACW5GG3GkJr3jZ5rzgXC1Fa1gE2q4wyTYvmHVvobBDNS+PLzilOy108APXs90o8fyF7J4DjAHk50rl1MnFea9xI1VXStjk16vYJIReTalsBkCdFCblgOKx0fobiBmrLFfuL3anZz6sgrNVWQE6rhst+4jqw/1/KlnqeSd7YGjZ/c4cEBNasHuJOLWyX46cvfyzyE8K2VFl4tiOX5Thn8+5JANyWwRkvO3vytTaRZOmyf6SzALSP6ATsHyr86Vg8WdnG6qz+EwBhH9EOmvA0OLQmNn7t2OLn+h32rwH4RVjSKWDHl5vVvs7xz9xb3F8FiIcZN0TxFKJvG/kLYUQWusv9dYAZP8H2ZzVU+16PjwCwj8mndvfTAPiXhVT523f38wD49eKRs/lNALM8nt/u/g6AT+sf6MLjSbNgvzEAAAAASUVORK5CYII=", "data:image/png;base64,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"];
+const titles=['First steps','Afterimage','Fault line','Echo chamber','Blast zone','Wildcard'];
+const rules=['Stable field','Moving mine','Propagation','Chain reaction','Rotating grid','Delayed flags'];
+let tremor,scans,L,n,a,rule,level,tag,moves,opened,flags,start,end,elapsed,used,bonus,solved,mode,cursor,msg,buttons;
+const range=k=>Array.from({length:k},(_,i)=>i);
+const colors=['#91f5cd','#ffb5d5','#ffbd83','#a6c6ff','#ff958d','#dab0ff'];
+let pausedAt=null,recorded=false,bests={};
+try{bests=JSON.parse(localStorage.getItem('mystery-v2'))||{}}catch{}
+function updateBest(){
+ let total=0;
+ levels.forEach((l,i)=>{
+  const done=Number.isFinite(bests[i]);
+  if(done)total++;
+  $('levels').children[i].querySelector('.best').textContent=done?'✓ Best '+bests[i]:'';
+ });
+ $('summary').textContent=total+' / 6 cleared'
+}
+function menu(){
+ window.scrollTo(0,0);L=null;$('home').hidden=false;$('play').hidden=true;$('menu').hidden=true;updateBest()
+}
+levels.forEach(({size,mines,seconds},i)=>{
+ const btn=document.createElement('button');
+ btn.style.setProperty('--accent',colors[i]);
+ btn.innerHTML='<span class="scene"><img alt="" src="'+scenes[i]+'"><span class="tag">0'+(i+1)+'</span></span>'+
+ '<span class="info"><span class="row"><strong>'+titles[i]+'</strong><span class="arrow">→</span></span>'+
+ '<span class="meta">'+size+' × '+size+' &nbsp;·&nbsp; '+mines+' mines &nbsp;·&nbsp; '+(seconds?seconds+'s clues':'Permanent')+'</span><span class="best"></span></span>';
+ btn.onclick=()=>begin(i);$('levels').append(btn);
+});
+function showGuide(pause=false){
+ if($('guide').open)return;
+ pausedAt=performance.now();
+ $('heading').textContent=pause?'Game paused':'How to play';
+ $('instructions').hidden=pause;$('pauseNote').hidden=!pause;
+ $('resume').textContent=L?'Resume':'Got it';
+ $('guide').showModal()
+}
+$('guide').onclose=()=>{
+ if(start!==null&&L&&pausedAt!==null)start+=performance.now()-pausedAt;
+ pausedAt=null
+};
+$('resume').onclick=()=>$('guide').close();
+$('help').onclick=()=>showGuide();
+$('pause').onclick=()=>showGuide(true);
+document.onvisibilitychange=()=>{if(document.hidden&&L&&moves&&!end)showGuide(true)};
+function begin(i){
+ recorded=false;
+ $('play').style.setProperty('--accent',colors[i]);$('vista').src=scenes[i];
+ level=i;L=levels[i];n=L.size;rule=L.rule<0?1+Math.floor(Math.random()*3):L.rule;
+ tremor=scans=moves=opened=flags=elapsed=bonus=cursor=0;start=null;end='';used=[];solved=mode=false;msg='';
+ $('home').hidden=true;$('play').hidden=$('menu').hidden=false;
+ $('stage').textContent='Field 0'+(i+1)+' / 06';$('title').textContent=titles[i];
+ const board=$('board');board.style.setProperty('--gap',n>=14?'2px':'3px');board.replaceChildren();board.style.gridTemplateColumns='repeat('+n+',1fr)';board.style.gridTemplateRows='repeat('+n+',1fr)';
+ a=range(n*n).map(()=>({count:0,shown:0,pulse:0,change:0}));
+ buttons=a.map((c,j)=>{
+  const b=document.createElement('button');b.style.fontSize=52/n+'cqw';
+  b.onclick=()=>act(j,mode);b.oncontextmenu=e=>{e.preventDefault();act(j,true)};
+  b.tabIndex=j===0?0:-1;b.onfocus=()=>{if(buttons&&buttons[cursor])buttons[cursor].tabIndex=-1;cursor=j;b.tabIndex=0};board.append(b);return b
+ });
+ $('choices').replaceChildren();
+ if(rule)for(let k=1;k<=5;k++){
+  const b=document.createElement('button');b.textContent=k+'   ·   '+rules[k];b.onclick=()=>guess(k);$('choices').append(b)
+ }
+ $('tip').textContent=L.seconds?'Clues fade after '+L.seconds+' seconds. Click a dot to recall it. Amber flashes never change the true count.':'A number counts mines in the eight surrounding tiles. Flag suspected mines and open every safe tile.';
+ draw();buttons[0].focus({preventScroll:true});window.scrollTo(0,0)
+}
+const near=i=>{let list=[];for(let y=Math.max(0,Math.floor(i/n)-1);y<=Math.min(n-1,Math.floor(i/n)+1);y++)
+ for(let x=Math.max(0,i%n-1);x<=Math.min(n-1,i%n+1);x++)if(y*n+x!==i)list.push(y*n+x);return list};
+function recount(){a.forEach((c,i)=>c.count=near(i).filter(j=>a[j].mine).length)}
+function plant(i){
+ const pool=range(n*n).filter(j=>j!==i&&!near(i).includes(j));
+ for(let k=0;k<L.mines;k++){tag=pool.splice(Math.floor(Math.random()*pool.length),1)[0];a[tag].mine=true}
+ recount();start=performance.now()
+}
+function guess(k){
+ if(!rule||end||solved||used.length>=3||used.includes(k))return;
+ used.push(k);solved=k===rule;const diff=solved?300+50*(3-used.length):-50;
+ bonus+=diff;msg=solved?'Correct! +'+diff+' points':'Incorrect. −50 points';draw()
+}
+function deducible(){
+ const marks=a.map(c=>c.open?1:0);
+ let progress=true;
+ while(progress){
+  progress=false;
+  for(let i=0;i<a.length;i++)if(marks[i]===1){
+   const around=near(i),unknown=around.filter(j=>!marks[j]);
+   const left=a[i].count-around.filter(j=>marks[j]===2).length;
+   if(left<0||left>unknown.length)return false;
+   if(left===0||left===unknown.length)for(const j of unknown){marks[j]=left?2:1;progress=true}
+  }
+ }
+ return marks.filter(m=>m===1).length===n*n-L.mines
+}
+function scan(){
+ if(!moves||end)return;
+ const i=a.findIndex(c=>!c.open&&!c.mine&&!c.flag);
+ if(i>=0){scans++;act(i,false)}
+}
+$('scan').onclick=scan;
+function act(i,mark){
+ if(end)return;buttons[cursor].tabIndex=-1;cursor=i;buttons[i].tabIndex=0;let c=a[i];
+ if(mark){if(!c.open){c.flag=!c.flag;flags+=c.flag?1:-1}draw();return}
+ if(c.flag)return;
+ if(c.open){c.shown=elapsed;draw();return}
+ if(!moves)plant(i);moves++;
+ if(c.mine){
+  c.hit=true;end='Mine struck';
+  if(rule===3)a.forEach((v,j)=>{
+   if(!v.mine&&Math.abs(j%n-i%n)+Math.abs(Math.floor(j/n)-Math.floor(i/n))<=2){
+    if(v.flag)flags--;v.flag=false;v.open=true;v.shown=elapsed;v.change=elapsed+1
+   }
+  });draw();return
+ }
+ const q=[i];
+ for(let p=0;p<q.length;p++){
+  let j=q[p],v=a[j];if(v.open||v.mine||v.flag)continue;
+  v.open=true;v.shown=elapsed;opened++;
+  if(!v.count)q.push(...near(j));
+  else if(rule===2)near(j).forEach(k=>{if(a[k].open&&a[k].count)a[k].pulse=elapsed+.65})
+ }
+ if(opened===n*n-L.mines)end='Field cleared';
+ else if(rule===1&&moves%3===0){
+  tremor=elapsed+1.2;
+  let pool=a[tag].flag?[]:near(tag).filter(j=>!a[j].mine&&!a[j].flag&&!a[j].open&&!near(j).some(k=>a[k].open));
+  while(pool.length){
+   const old=tag;
+   a[tag].mine=false;tag=pool.splice(Math.floor(Math.random()*pool.length),1)[0];a[tag].mine=true;recount();
+   if(!deducible()){a[tag].mine=false;tag=old;a[tag].mine=true;recount();continue}
+   near(old).forEach(k=>{if(a[k].open){a[k].change=elapsed+1;a[k].shown=elapsed}});
+   break
+  }
+ }
+ if(rule===3&&!end)a.forEach((v,j)=>{
+  if(Math.abs(j%n-i%n)+Math.abs(Math.floor(j/n)-Math.floor(i/n))===2)v.change=elapsed+.85
+ });
+ draw()
+}
+function draw(){
+ if(!L)return;
+ $('scan').disabled=!moves||!!end;
+ const won=end==='Field cleared';
+ const score=opened*10+bonus-100*scans-Math.floor(elapsed)+(won?500:0);
+ if(won&&!recorded){
+  recorded=true;bests[level]=Math.max(bests[level]??-Infinity,score);
+  try{localStorage.setItem('mystery-v2',JSON.stringify(bests))}catch{}
+ }
+ const seconds=Math.floor(elapsed);
+ $('timer').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+ $('score').textContent=score;
+ $('stats').textContent=flags+' / '+L.mines;
+ $('progressText').textContent=opened+' / '+(n*n-L.mines)+' safe tiles';
+ $('progress').style.width=100*opened/(n*n-L.mines)+'%';
+ $('flag').disabled=$('pause').disabled=!!end;
+ $('flag').setAttribute('aria-pressed',String(mode));
+ $('flag').textContent=mode?'⚑ Flag on':'⚑ Flag';
+ $('scan').hidden=!!end;$('choices').hidden=!!end;
+ $('retry').textContent=end?'Play again':'↻ Retry';
+ $('title').textContent=end||titles[level];
+ $('flag').classList.toggle('active',mode);$('next').hidden=!won||level===5;
+ $('rule').textContent=end?'Round summary':(solved?rules[rule]:rule?'Guess the rule':'No hidden rule');
+ const notice=tremor>elapsed&&!end?'≈ Tremor detected':end?'Rule · '+rules[rule]:!rule?(moves?'Keep clearing safe tiles.':'Pick any tile to begin.'):(msg+' '+(solved?'':(3-used.length)+' attempts left'));
+ if($('status').textContent!==notice)$('status').textContent=notice;
+ if(end)$('tip').textContent=(won?'All safe tiles cleared. ':'The red tile triggered the mine. ')+moves+' moves · '+scans+' scans · '+score+' points';
+ [...$('choices').children].forEach((b,k)=>{
+  b.disabled=!!end||solved||used.length>=3||used.includes(k+1);
+  b.className=(solved||end)&&rule===k+1?'correct':used.includes(k+1)?'used':''
+ });
+ a.forEach((c,i)=>{
+  const b=buttons[i],pulse=!end&&c.pulse>elapsed,t=L.seconds,alpha=t?Math.min(1,Math.max(0,(t-elapsed+c.shown)/(.4*t))):1;
+  const frame=[c.hit,c.flag,c.open,c.count,alpha,pulse,c.change>elapsed].join('|');
+  if(c.frame===frame)return;
+  c.frame=frame;
+  const value=c.hit?'✸':c.flag?'⚑':c.open&&c.count?(alpha?String(c.count):'·'):'';
+  if(b.textContent!==value)b.textContent=value;
+  const state=(c.hit?'hit':c.flag?'mark':c.open?'open':'')+(pulse||c.change>elapsed?' flash':'');
+  if(b.className!==state)b.className=state;
+  const rgb=['','113,207,255','114,236,183','255,144,119','200,167,255'][c.count]||'255,213,125';
+  b.style.color=c.hit?'white':c.flag?'#ffce78':!alpha?'#92adba':'rgba('+rgb+','+alpha+')';
+  b.ariaLabel='Row '+(1+Math.floor(i/n))+' column '+(1+i%n)+' '+(value||(c.open?'clear':'covered'))
+ })
+}
+$('menu').onclick=menu;$('retry').onclick=()=>begin(level);$('next').onclick=()=>begin(level+1);
+$('flag').onclick=()=>{mode=!mode;draw()};
+document.onkeydown=e=>{
+ if(e.repeat||$('guide').open||e.ctrlKey||e.metaKey||e.altKey)return;
+ const k=e.key.toLowerCase();if(k==='escape')return menu();
+ if(!L){if(/^[1-6]$/.test(k))begin(+k-1);return}
+ if(k==='p'&&!end)return showGuide(true);
+ if(k==='r')return begin(level);
+ if(k==='n'&&end==='Field cleared'&&level<5)return begin(level+1);
+ if(/^[1-5]$/.test(k))return guess(+k);
+ if(k==='h')return scan();
+ if(k==='f')return act(cursor,true);
+ if(k===' '&&(!e.target||e.target===document.body||buttons.includes(e.target))){e.preventDefault();return act(cursor,false)}
+ if(k.startsWith('arrow')){
+  buttons[cursor].tabIndex=-1;
+  e.preventDefault();
+  if(k==='arrowright'&&cursor%n<n-1)cursor++;
+  if(k==='arrowleft'&&cursor%n)cursor--;
+  if(k==='arrowdown'&&cursor+n<n*n)cursor+=n;
+  if(k==='arrowup'&&cursor>=n)cursor-=n;
+  buttons[cursor].focus()
+ }
+};
+setInterval(()=>{if(L&&start!==null&&!end&&pausedAt===null){elapsed=(performance.now()-start)/1000;draw()}},80);menu()
+</script></html>

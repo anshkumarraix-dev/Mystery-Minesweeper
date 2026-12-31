@@ -1,0 +1,8 @@
+[
+  {"size":9,  "mines":10, "seconds":0,  "rule":0},
+  {"size":12, "mines":20, "seconds":20, "rule":0},
+  {"size":12, "mines":22, "seconds":20, "rule":1},
+  {"size":14, "mines":30, "seconds":15, "rule":2},
+  {"size":16, "mines":38, "seconds":12, "rule":3},
+  {"size":18, "mines":50, "seconds":10, "rule":-1}
+]
